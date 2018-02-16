@@ -4,10 +4,10 @@
 
 ## Programming Language
 
--C
+- C
 
 ## Database
 
 ## Tools
-- Git
+- [[Git]] | [[基本使用]]
 - Linker & Loader
