@@ -1,6 +1,6 @@
 ## OS
 
-- [[Linux Device Driver]] | [[模块间通信实例|communicaton between modules]]
+- [[LDD]] | [[模块间通信实例|LDD#communicaton between modules]]
 
 ## Programming Language
 
@@ -9,6 +9,6 @@
 ## Database
 
 ## Tools
-- [[Git]] | [[基本使用|basic usage of git]]
+- [[Git]] | [[基本使用|Git#basic usage of git]]
 - [[Linker & Loader]]
 - [[Markdown]] | [[基本使用]]
