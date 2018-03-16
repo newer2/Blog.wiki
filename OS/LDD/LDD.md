@@ -628,7 +628,106 @@ udev文件系统在用户空间工作，它可以根据sysfs文件系统导出�
 - udev根据系统中的硬件设备的状态动态更新设备文件，进行设备文件的创建和删除等。
 - 使用udev,/dev目录下就会只包含系统中真正存在的设备。所有在 sysfs 中显示的设备都可以由 udev 来创建节点。如果内核中增加了其它设备的支持，udev 也就自动地可以为它们工作了。
 - 结合*设备驱动模型*
-+--------------------------------------------------------------+
-+设备节点<--udev<--sysfs<--DDM<--kset+kobject-->构成内核DDM结构+
-+--------------------------------------------------------------+
+设备节点<--udev<--sysfs<--DDM<--kset+kobject-->构成内核DDM结构
 而总线、设备、驱动属于上层，驱动工程师不用知道底层 设备对象之间层次关系如何构建？？设备和驱动信息如何由内核导出到sysfs？？等等问题，这些都将由内核中的设备驱动模型处理
+
+---
+## 设备树
+- DT基本概念
+- ARM Linux中DT代码分析
+
+### DT基本概念
+ 设备树的基本单元是*节点node*，这些节点被组织成树状结构，除了root节点外，其他节点只有唯一的父节点。
+ *基本单元结构*
+ ```
+ [label]: node-name[@unit-address]{
+ 	[properties define]
+	[child node]
+ }
+ ```
+- '[]'代表可选，所以可以定义一些空节点（下面的实例中会讲到）
+- ‘label’即为节点取的别名，方便引用（否则，只能使用从根节点开始的绝对路径，随着设备的增多，这显然不可取），由DEVICE TREE Compile解析翻译。
+- @unit-address 设备对应地址，与具体设备挂在哪个总线下相关。节点名字格式：node-name@unit-addr。若该节点没有reg属性，节点名就不能包括“@unit-addr”
+- "properties define" 属性键值对，标识设备特性，其值有多种，为空、字符串、u32或u64的数值
+- "child node" 类似于父节点的结构，从而嵌套成“树”型结构
+
+*linux3.5/arch/arm/boot/dts/skeleton.dtsi*
+```
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	chosen { };
+	aliases { };
+	memory { device_type = "memory"; reg = <0 0>; };
+```
+- 先讨论这个*ske;eton.dtsi*
+设备树源文件dts，为了提高设备树代码的利用，避免重复，在arm--samsung--chip分别定义对应的.dtsi（‘i’即“include”）文件，这样再一层层的include就行
+eg. skeleton.dtsi--s3c24xx.dtsi(samsung定义的属于s3c24xx系列的芯片通用的dtsi)--s3c2416（针对s3c2416芯片使用的dtsi）
+
+- 前两条是属性定义，'#'含义：number，这两条定义是来约束其子节点的。若当前节点包含了，定义有寻址需求（定义reg property）的子节点，那么必须要定义这两个属性。#address-cells这个属性是用来描述sub node中的reg属性的地址域特性的，也就是说需要用多少个u32的cell来描述该地址域。同理可以推断#size-cells的含义，
+关于属性：
+Linux设备树语法中定义了一些具有规范意义的属性，包括：compatible, address, interrupt等，这些信息能够在内核初始化找到节点的时候，自动解析生成相应的设备信息。此外，还有一些Linux内核定义好的，一类设备通用的有默认意义的属性，这些属性一般不能被内核自动解析生成相应的设备信息，但是内核已经编写的相应的解析提取函数，常见的有 "mac_addr"，"gpio"，"clock"，"power"。"regulator" 等等
+
+- 后三条都是三个子节点
+
+- chosen子节点主要用来传递参数，其必须挂接在根节点之下。这样原来通过tag list传递的一些运行时参数就可以通过Device Tree来传递。例如command line可以通过bootargs这个property这个属性传递；initrd的开始地址也可以通过linux,initrd-start这个property这个属性传递。在本例中，chosen节点是空的，在实际中，建议增加一个bootargs的属性。
+
+- aliases子节点用来定义别名，避免使用很长的绝对路径
+
+- memory device node是所有设备树文件的必备节点，它定义了系统物理内存的layout。device_type属性定义了该node的设备类型，例如cpu、serial等。对于memory node，其device_type必须等于memory。reg属性定义了访问该device node的地址信息，该属性的值被解析成任意长度的（address，size）数组，具体用多长的数据来表示address和size是在其parent node中定义（#address-cells和#size-cells）。对于device node，reg描述了memory-mapped IO register的offset和length。对于memory node，定义了该memory的起始地址和长度。 
+
+
+*linux3.5/arch/arm/boot/dts/exynos4210.dtsi*
+```
+/ {
+	compatible = "samsung,exynos4210";
+	interrupt-parent = <&gic>;
+
+	gic:interrupt-controller@10490000 {
+		compatible = "arm,cortex-a9-gic";
+		#interrupt-cells = <3>;
+		interrupt-controller;
+		cpu-offset = <0x8000>;
+		reg = <0x10490000 0x1000>, <0x10480000 0x100>;
+	};
+
+	watchdog@10060000 {
+		compatible = "samsung,s3c2410-wdt";
+		reg = <0x10060000 0x100>;
+		interrupts = <0 43 0>;
+	};
+	.......
+	gpio-controllers {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		gpio-controller;
+		ranges;
+
+		gpa0: gpio-controller@11400000 {
+			compatible = "samsung,exynos4-gpio";
+			reg = <0x11400000 0x20>;
+			#gpio-cells = <4>;
+		};
+
+		gpa1: gpio-controller@11400020 {
+			compatible = "samsung,exynos4-gpio";
+			reg = <0x11400020 0x20>;
+			#gpio-cells = <4>;
+		};
+	.......
+```
+- compatible
+要将compatible属性就要先说一下，model属性：指明该设备属于哪一个生产厂商的哪一个model。例如：manufacturer,model”。例如model = "samsung,s3c24xx"。samsung是生产商，s3c24xx是model类型，指明了具体的是哪一个系列的SOC。compatible属性对于根节点是匹配machine type的；而对与普通的HW
+block是来匹配驱动的。例如，compatible = “aaa”，“bbb” 会以“aaa”来匹配合适的驱动，若匹配不到，再使用“bbb”进行驱动查找匹配
+
+- interrupt-parent
+对于各个HW block的中断源是如何连接到对应的interrupt control的呢？通过上面代码可以看出，定义interrupt-parent属性的是root node，难道root node会产生中断到control吗？no，因为如果一个能够产生中断的子节点没有定义interrupt-parent属性的话，那么它继承父节点的。所以，为了避免root node下需要定义此属性的子节点都定义一个，所以了
+ 
+- interrupt-parent = <&gic>
+gic是终端控制器定义的一个label，这里通过&来对其引用
+
+- 中断树
+在设备树中中断也是“树”型结构，在interrupt root node下会挂一些device也会挂interrupt controller（术语叫interrupt nexus：中断关系节点？），在中断控制器下也会挂一些设备、中断控制器。interrupt-parent建立起了这样的中断树结构。而没有定义interrupt-parent的interrupt-controller就是root
+*参考*
+http://www.cnblogs.com/xiaojiang1025/p/6131381.html
+http://www.wowotech.net/device_model/dt_basic_concept.html/comment-page-2#comments

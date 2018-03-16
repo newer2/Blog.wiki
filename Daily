@@ -1,0 +1,33 @@
+18-03-05
+Done:
+- git：Blog/wiki/LDD/LDD#设备驱动模型
+- 翻译一篇
+
+To Be Done:
+- 翻译一篇
+- git：Blog/wiki/LDD/LDD#字符设备分析(包括inode filp结构影响+作用)
+- 熟悉平台设备(+misc)相关单元+Web，准备git上对应章节
+
+---
+---
+18-03-06
+Done:
+- git：Blog/wiki/LDD/LDD#字符设备分析(包括inode filp结构影响+作用)
+- 阅读平台设备相关文章
+
+---
+---
+18-03-07
+Done:
+- 阅读并发、阻塞与非阻塞、异步通知与异步IO相关章节
+
+To Be Done:
+- 调试阻塞与非阻塞code，并和章节上对比、总结
+- 回顾git.wiki，并尝试总结归纳每一章节
+
+18-03-08
+- 完成中断与时钟、内存与IO访问，并开始进入驱动实例
+
+If Time:
+- 深入熟悉Git，准备git上笔记
+- 归纳作文中的经典句型、短语、词汇
